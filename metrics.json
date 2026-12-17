@@ -1,0 +1,92 @@
+{
+  "checkpoint_step": 30000,
+  "splits": {
+    "refcocog/test": {
+      "mIoU": 0.5014770891265772,
+      "cIoU": 0.5200019216902122,
+      "empty_masks": 738,
+      "P@0.5": 0.5836284107477608,
+      "P@0.7": 0.43553426369506354,
+      "P@0.9": 0.07227660903978338,
+      "masks": 9602,
+      "total_expressions": 9602,
+      "empty_targets": 0,
+      "split": "refcocog/test",
+      "checkpoint_step": 30000,
+      "grid": [
+        512,
+        512
+      ]
+    },
+    "refcoco+/testB": {
+      "mIoU": 0.3762262702624945,
+      "cIoU": 0.40166998817992516,
+      "empty_masks": 948,
+      "P@0.5": 0.427694825117611,
+      "P@0.7": 0.32624258539578643,
+      "P@0.9": 0.07097565964409899,
+      "masks": 4889,
+      "total_expressions": 4889,
+      "empty_targets": 0,
+      "split": "refcoco+/testB",
+      "checkpoint_step": 30000,
+      "grid": [
+        512,
+        512
+      ]
+    },
+    "refcoco+/testA": {
+      "mIoU": 0.5478611585940891,
+      "cIoU": 0.5671831558055284,
+      "empty_masks": 280,
+      "P@0.5": 0.6585749214111072,
+      "P@0.7": 0.5172895564093608,
+      "P@0.9": 0.06182326231225987,
+      "masks": 5726,
+      "total_expressions": 5726,
+      "empty_targets": 0,
+      "split": "refcoco+/testA",
+      "checkpoint_step": 30000,
+      "grid": [
+        512,
+        512
+      ]
+    },
+    "refcoco/testB": {
+      "mIoU": 0.5545151974443131,
+      "cIoU": 0.5756559739330156,
+      "empty_masks": 463,
+      "P@0.5": 0.647693817468106,
+      "P@0.7": 0.5148184494602551,
+      "P@0.9": 0.1169774288518155,
+      "masks": 5095,
+      "total_expressions": 5095,
+      "empty_targets": 0,
+      "split": "refcoco/testB",
+      "checkpoint_step": 30000,
+      "grid": [
+        512,
+        512
+      ]
+    },
+    "refcoco/testA": {
+      "mIoU": 0.638062690061932,
+      "cIoU": 0.6629696524990469,
+      "empty_masks": 157,
+      "P@0.5": 0.77620646986035,
+      "P@0.7": 0.6208237581757116,
+      "P@0.9": 0.0795474633197808,
+      "masks": 5657,
+      "total_expressions": 5657,
+      "empty_targets": 0,
+      "split": "refcoco/testA",
+      "checkpoint_step": 30000,
+      "grid": [
+        512,
+        512
+      ]
+    }
+  },
+  "mean_test_split_mIoU": 0.5236284810978812,
+  "mean_test_split_cIoU": 0.5454961384215457
+}

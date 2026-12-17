@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+/upstream/
+/tatitok/
+/weights/
+/data/
+/input/
+/results/
+/logs/
+*.pt
+*.safetensors
+*.npy
+/mask.png
