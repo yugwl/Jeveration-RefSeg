@@ -51,6 +51,42 @@ python predict.py --image photo.jpg --text "the person on the left" --output mas
 
 评测采用固定的 512 × 512 网格。与原图尺寸评测比较时需考虑分辨率差异。模型可能输出空掩码，RefCOCO+ testB 上有 948 条空预测。逐拆分原始指标见 [metrics.json](metrics.json)。
 
+## 下载训练和测试数据
+
+在 GitHub 仓库根目录使用 Linux、curl、unzip 和 sha256sum。运行单图推理只需要图片、表达和模型权重。复现训练或官方评测时，依次执行以下两条命令。
+
+```bash
+bash download_data.sh
+python prepare_stamp_finetune.py --data data --out data/splits
+```
+
+第一条命令下载约 43.3 GB 压缩包至 `data/archives/`，支持对未完成的 `.part` 文件续传。另需为解压后的图片和标注预留空间。可通过环境变量 `HF_ENDPOINT` 指定 Hugging Face 镜像。第二条命令在全新目录 `data/splits/` 生成训练清单 `train.jsonl`、评测清单 `refcoco_eval.jsonl` 和统计文件 `summary.json`。
+
+| 来源 | 下载文件 | 用途 |
+| --- | --- | --- |
+| [Sa2VA-Training](https://huggingface.co/datasets/Dense-World/Sa2VA-Training/tree/f949c9117c71e5f5c2b84c39301125895024a331) | `ref_seg_coco.zip`、`ref_seg_coco_plus.zip`、`ref_seg_coco_g.zip` | 提取 RefCOCO、RefCOCO+ 和 RefCOCOg 的标注，三者共用第一包的 COCO train2014 图片 |
+| [RefCLEF](https://huggingface.co/datasets/JPShi/Refclef/tree/abd1f982987af77766cb08319f64ba51186ce391) | `refclef.zip`、`saiapr_tc-12.zip` | UNC 标注和 SAIAPR 图片 |
+| [STAMP](https://github.com/HKUST-LongGroup/STAMP/tree/main/train/json_files) | `json_refcoco.zip` | 保留 ZIP，准备脚本直接读取其中四份清单 |
+
+核对结果应为 360,667 条训练表达、41,190 张训练图像，训练与评测图像交集为 0。训练表达中 RefCOCO 占 101,452 条、RefCOCO+ 占 93,414 条、RefCOCOg 占 71,787 条、RefCLEF 占 94,014 条。测试使用前三个数据集的五个官方拆分。
+
+## 发布权重的实际训练配置
+
+| 项目 | 实际值 |
+| --- | --- |
+| 显卡和单次批量 | 1 张 RTX 6000 Ada 48 GB，每次前向 2 条表达 |
+| 梯度累积与有效 batch size | 累积 8 次，1 × 2 × 8 = **16 条表达/次参数更新** |
+| 训练轮次 | 共 **2 个 epoch**，每轮 22,541 步，合计 45,082 步 |
+| 第一阶段 | 从 Jeveration 预训练权重开始，训练第 1 轮，至第 22,541 步 |
+| 第二阶段 | 从第一轮末的完整状态续训第 2 轮，至第 45,082 步。`--epochs 2` 表示累计两轮 |
+| 发布的 best.pt | **第 30,000 步**，即第 2 轮的第 7,459 步，累计约 **1.33 个 epoch**，已处理 480,000 条表达（含重复） |
+| 优化器 | AdamW，权重衰减 0.01，梯度范数上限 1.0 |
+| 学习率 | 第一轮 LoRA 峰值 1e-5，ImageHead 和分类层峰值 5e-5，预热 100 步后余弦衰减。第二轮分别保持 1e-6 和 5e-6 |
+| 验证与选模 | 每 1,000 步和阶段末评测，固定 384 条验证表达，按 mIoU 选择权重 |
+| 评测 batch size | 训练中验证为 2，官方测试为 4 |
+
+每轮按完整 batch 更新，处理 360,656 条表达，舍去随机打乱后剩余的 11 条。两轮的计数均以优化器更新为单位。
+
 ## 复现训练与评测
 
 运行以下命令前，请完成上面的环境安装和基础权重下载。在新终端中重新激活虚拟环境并设置 `PYTHONPATH`。使用支持 BF16 的 NVIDIA GPU，实验使用 RTX 6000 Ada 48 GB。下载脚本从 Hugging Face 获取固定版本的基础权重，从魔搭获取微调权重，默认需要约 20 GB 权重空间。
@@ -73,7 +109,6 @@ data/
 压缩包的根目录应有四个文件，文件名为 `{refcoco,refcoco+,refcocog,refclef}_formatted_all_sentences_doubled_mp.json`。准备脚本核对 STAMP 表达数量，从 REFER 提取原始表达及掩码，跨数据集排除验证和测试图像，去重后训练集含 41,190 张图。
 
 ```bash
-python prepare_stamp_finetune.py --data data --out data/splits
 python eval_stamp_refseg.py --manifest data/splits/refcoco_eval.jsonl \
   --checkpoint weights/refseg/best.pt --out results/test_step30000 --batch 4
 ```
