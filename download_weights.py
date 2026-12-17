@@ -1,5 +1,6 @@
 import argparse
 import hashlib
+import time
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -20,6 +21,25 @@ def verify(path, size, digest):
     print(f"Verified {path}")
 
 
+def fetch_part(session, start, end, size):
+    headers = {"Range": f"bytes={start}-{end}"}
+    expected = f"bytes {start}-{end}/{size}"
+    for attempt in range(4):
+        try:
+            with session.get(CHECKPOINT_URL, headers=headers, timeout=(15, 45), stream=True) as response:
+                response.raise_for_status()
+                if response.headers.get("Content-Range") != expected:
+                    raise IOError("Unexpected checkpoint range")
+                data = response.content
+                if len(data) != end - start + 1:
+                    raise IOError("Incomplete checkpoint range")
+                return data
+        except OSError:
+            if attempt == 3:
+                raise
+            time.sleep(2 ** attempt)
+
+
 def download_checkpoint(path):
     size = 1497734093
     if path.exists():
@@ -29,11 +49,12 @@ def download_checkpoint(path):
     with NamedTemporaryFile(dir=path.parent, delete=False) as handle:
         temporary = Path(handle.name)
     try:
-        with requests.get(CHECKPOINT_URL, stream=True, timeout=(20, 120)) as response:
-            response.raise_for_status()
-            with temporary.open("wb") as output:
-                for chunk in response.iter_content(4 * 1024 * 1024):
-                    output.write(chunk)
+        part_size = 64 * 1024 * 1024
+        with requests.Session() as session, temporary.open("wb") as output:
+            for start in range(0, size, part_size):
+                end = min(size, start + part_size) - 1
+                output.write(fetch_part(session, start, end, size))
+                print(f"Downloaded {end + 1:,} / {size:,} bytes")
         verify(temporary, size, CHECKPOINT_SHA256)
         temporary.replace(path)
     finally:
